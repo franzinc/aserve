@@ -129,6 +129,7 @@ version of this document can be found [here][latest].
 
 ## <span id="release-notes"></span>Release Notes
 
+ * **1.3.98**: don't preallocate based on Content-Length to prevent lisp storage exhaustion based on misconfigured request
  * **1.3.97**: after a request body over the max content length is answered, continue draining any available input,
    even beyond content-length
  * **1.3.96**: Enforce max-content-length on chunked and read-to-close request bodies, and close the connection instead of reusing it when the limit is exceeded
