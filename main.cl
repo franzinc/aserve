@@ -21,7 +21,7 @@
 #+ignore
 (check-smp-consistency)
 
-(defparameter *aserve-version* '(1 3 98))
+(defparameter *aserve-version* '(1 3 99))
 
 (eval-when (eval load)
     (require :sock)
@@ -2367,6 +2367,7 @@ by keyword symbols and not by strings"
   ;; Allegro, doubling all the way cost a burst of bodies at the limit 1.7
   ;; times the memory of making the string at once.  nil if things go wrong, as for
   ;; read-sequence-with-timeout.  (Genworks, 2026-11-16; to go upstream.)
+  (declare (ignorable timeout))
   (with-timeout-local (timeout nil)
     (let ((ans (make-string (min length 65536)))
 	  (got 0))
@@ -2449,32 +2450,9 @@ by keyword symbols and not by strings"
 
             (if* (and believe-it (> length 0))
                then ;; we know the length
-                    (prog1 (read-declared-body
+                    (read-declared-body
                             length (request-socket req)
                             (wserver-read-request-body-timeout *wserver*))
-	    
-                      ;; netscape (at least) is buggy in that it sends a
-                      ;; crlf after the body.  We have to eat that crlf.
-                      ;; We could check which browser is calling us but
-                      ;; it's not clear what is the set of buggy
-                      ;; browsers
-                      (let ((ch (read-char-no-hang
-                                 (request-socket req)
-                                 nil nil)))
-                        (if* (eq ch #\return)
-                           then		; now look for linefeed
-                                (setq ch (read-char-no-hang 
-                                          (request-socket req)
-                                          nil nil))
-                                (if* (eq ch #\linefeed)
-                                   thenret 
-                                   else (unread-char 
-                                         ch (request-socket req)))
-                         elseif (eq ch #\linefeed)
-                           thenret
-                         elseif ch
-                           then (unread-char ch (request-socket
-                                                 req)))))
              elseif (and believe-it (eql length 0))
                then ""
              elseif (equalp "chunked" (header-slot-value req
@@ -2599,27 +2577,7 @@ by keyword symbols and not by strings"
 		      (if* (<= left 0)
 			 then (return))))
 		  (funcall function buffer 0)
-			  
-	    
-		  ;; netscape (at least) is buggy in that it sends a
-		  ;; crlf after the body.  We have to eat that crlf.
-		  ;; We could check which browser is calling us but
-		  ;; it's not clear what is the set of buggy browsers
-		  (let ((ch (read-char-no-hang
-			     (request-socket req)
-			     nil nil)))
-		    (if* (eq ch #\return)
-		       then ; now look for linefeed
-			    (setq ch (read-char-no-hang 
-				      (request-socket req)
-				      nil nil))
-			    (if* (eq ch #\linefeed)
-			       thenret 
-			       else (unread-char 
-				     ch (request-socket req)))
-		     elseif ch
-		       then (unread-char ch (request-socket
-					     req))))
+		  
 	   elseif (equalp "chunked" (header-slot-value req
 						       :transfer-encoding))
 	     then ;; chunked body

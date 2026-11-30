@@ -172,7 +172,7 @@
   nil)
 
 
-; with-timeout-local: use with-timeout if that all we've got
+; with-timeout-local: use with-timeout if that's all we've got
 ; else use read-write timeouts
 ; 
 (defmacro with-timeout-local ((time &rest actions) &body body)
