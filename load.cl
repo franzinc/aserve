@@ -12,27 +12,7 @@
 (defvar *loadswitch* :compile-if-needed)
 (defparameter *aserve-root* (directory-namestring *load-pathname*))
 
-(defparameter *aserve-files* 
-    ;; this list is in cl/src/sys/make.cl as well... keep in sync
-    '("htmlgen/htmlgen"
-      "packages"
-      "macs"
-      "queue"
-      "main"
-      "headers"
-      "parse"
-      "decode"
-      "publish"
-      "authorize"
-      "log" 
-      "cache"
-      "client"
-      "creq-stream"
-      "proxy"
-      "cgi"
-      "chunker"
-      #+include-playback "playback"   ;;; not part of production release
-      ))
+(load (merge-pathnames "files.cl" *load-pathname*))
 
 (defparameter *aserve-other-files*
     ;; other files that make up the aserve dist
@@ -52,6 +32,7 @@
       "examples/urian.cl"
       "examples/locale.cl"
       "load.cl"
+      "files.cl"
       "test/t-aserve.cl"
       "test/server.pem"
       "test/testdir/suba/subsuba/foo.html"
