@@ -1166,8 +1166,10 @@ headers")
               
       
       (if* query
-         then (if* (and (eq method :post) (not content))
-                 then ;; bug22337. add query to the body and set the content-type
+         then (if* (and (member method '(:post :query)) (not content))
+                 then ;; bug22337. add query to the body and set the content-type.
+                      ;; QUERY replaces a GET whose query is too big for
+                      ;; the uri, so its query goes in the body too.
                       (setq content (query-to-form-urlencoded
                                      query :external-format external-format)
                             content-type "application/x-www-form-urlencoded")
@@ -1238,7 +1240,7 @@ headers")
           
        ; some webservers (including AServe) have trouble with put/post
        ; requests without a body
-       (if* (and (not content) (member method '(:put :post :patch)))
+       (if* (and (not content) (member method '(:put :post :patch :query)))
           then (setf content ""))
 
        ;; Content can be NIL, a single object or a list. Some objects

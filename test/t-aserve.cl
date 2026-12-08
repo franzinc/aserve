@@ -408,7 +408,7 @@
 		       (test-publish-computed port)
 		       (test-publish-multi port)
 		       (test-publish-prefix port)
-		       (test-put-patch port)
+		       (test-body-methods port)
                        (test-content-length port)
                        (test-max-content-length port)
 		       (test-authorization port)
@@ -1910,10 +1910,11 @@ Returns a vector."
       (delete-file tfile)))
   )
 
-(defun test-put-patch (port)
+(defun test-body-methods (port)
+  ;; PUT, PATCH and QUERY requests carry a body
   (let ((prefix-local (format nil "http://localhost:~a" port))
         (content "blah blah blah"))
-    (publish :path "/putpatch"
+    (publish :path "/body-methods"
              :content-type "text/plain"
              :function #'(lambda (req ent)
                            (let ((want (intern (request-query-value "want" req)
@@ -1925,11 +1926,49 @@ Returns a vector."
                              (with-http-body (req ent)
                                (net.html.generator:html "foo the bar")
                                ))))
-    (dolist (method '(:put :patch))
-      (x-do-http-request (format nil "~a/putpatch?want=~a" prefix-local method)
+    (dolist (method '(:put :patch :query))
+      (x-do-http-request (format nil "~a/body-methods?want=~a" prefix-local method)
                          :method method
                          :content content
-                         :content-type "text/plain"))))
+                         :content-type "text/plain"))
+
+    ;; QUERY replaces a GET whose query is too big for the uri.  As with
+    ;; POST, a query alist given without content is sent as a
+    ;; form-urlencoded body, and request-query-value reads it from there.
+    (publish :path "/query-form"
+             :content-type "text/plain"
+             :function #'(lambda (req ent)
+                           (test :query (request-method req))
+                           (test nil (net.uri:uri-query (request-uri req)))
+                           (test "application/x-www-form-urlencoded"
+                                 (header-slot-value req :content-type)
+                                 :test #'equal)
+                           (test "1" (request-query-value "a" req)
+                                 :test #'equal)
+                           (test "two words" (request-query-value "b" req)
+                                 :test #'equal)
+                           (with-http-response (req ent)
+                             (with-http-body (req ent)
+                               (net.html.generator:html "foo the bar")))))
+    (x-do-http-request (format nil "~a/query-form" prefix-local)
+                       :method :query
+                       :query '(("a" . "1") ("b" . "two words")))
+
+    ;; with content given, the query alist goes on the uri, as for POST
+    (publish :path "/query-content"
+             :content-type "text/plain"
+             :function #'(lambda (req ent)
+                           (test "a=1" (net.uri:uri-query (request-uri req))
+                                 :test #'equal)
+                           (test content (get-request-body req) :test #'equal)
+                           (with-http-response (req ent)
+                             (with-http-body (req ent)
+                               (net.html.generator:html "foo the bar")))))
+    (x-do-http-request (format nil "~a/query-content" prefix-local)
+                       :method :query
+                       :query '(("a" . "1"))
+                       :content content
+                       :content-type "text/plain")))
 
 
 (defun test-request-character-encoding (port)
@@ -3093,10 +3132,11 @@ Returns a vector."
                              (:post (when (request-has-continue-expectation req)
                                       (send-100-continue req))
                                     (html "post success"))
-                             (:put ;; test that we will auto-send continue response.
+                             ((:put :query)
+                              ;; test that we will auto-send continue response.
                               ;; force a read of the request body
                               (request-query-value "body" req)
-                              (html "put success"))
+                              (html "put/query success"))
                              (t (html "non put/post success")))))))
 
           ;; The last two number are the no-proxy return code and
@@ -3120,10 +3160,13 @@ Returns a vector."
 			 ("/no-auto" :put nil nil 200 200)
 			 ("/no-auto" :post nil t 100 100)
 			 ("/no-auto" :post nil nil 200 200)
+			 ("/noauth" :query nil t 100 100)
+			 ("/no-auto" :query nil t 100 100)
+			 ("/no-auto" :query nil nil 200 200)
 			 )))
 	    (loop for (path method auth expect-hdr expected-code
                             expected-proxy) in tests
-                do (let* ((body-p (member method '(:put :post)))
+                do (let* ((body-p (member method '(:put :post :query)))
                           (body (when body-p (query-to-form-urlencoded '(("body" . "stuff")))))
                           (creq (x-make-http-client-request
                                  (format nil "~a~a" base path)

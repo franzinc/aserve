@@ -7,7 +7,8 @@
 ;; 11.0.beta RC4 needs this patch
 #+(version= 11 0)
 (sys:defpatch "aserve" 6
-  "v6: 1.3.99: don't skip over extra bytes after the Content-Length
+  "v6: 1.3.100: support the HTTP QUERY method;
+    1.3.99: don't skip over extra bytes after the Content-Length
     1.3.98: don't preallocate based on the Content-Length
 v5: 1.3.97: drain a request pipelined behind a too-large body;
     1.3.96: Enforce max-content-length;
@@ -20,9 +21,11 @@ v1: 1.3.88:  keep-alive and redirects"
   :post-loadable t)
 
 #+(version= 10 1)
-(sys:defpatch "aserve" 39
-  "v39: 1.3.98: don't preallocate based on the Content-Length
-v38: 1.3.97: drain a request pipelined behind a too-large body;
+(sys:defpatch "aserve" 38
+  "v38: 1.3.100: support the HTTP QUERY method;
+     1.3.99: don't skip over extra bytes after the Content-Length
+     1.3.98: don't preallocate based on the Content-Length
+     1.3.97: drain a request pipelined behind a too-large body;
      1.3.96: Enforce max-content-length;
      1.3.95: fix client timeout options;
 v37: 1.3.94: per-thread request line buffer with a length limit (414); 431 for headers too large; lock-free access log;

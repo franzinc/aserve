@@ -21,7 +21,7 @@
 #+ignore
 (check-smp-consistency)
 
-(defparameter *aserve-version* '(1 3 99))
+(defparameter *aserve-version* '(1 3 100))
 
 (eval-when (eval load)
     (require :sock)
@@ -2300,6 +2300,7 @@ by keyword symbols and not by strings"
       ("POST " . :post)
       ("PUT "  . :put)
       ("PATCH "  . :patch)
+      ("QUERY "  . :query)
       ("OPTIONS " . :options)
       ("DELETE " .  :delete)
       ("TRACE "  .  :trace)
@@ -2444,7 +2445,7 @@ by keyword symbols and not by strings"
                then (length-check length))
 
             ;; Send  Continue status if requested, regardless of body indicators.
-            (when (member (request-method req) '(:put :post :patch))
+            (when (member (request-method req) '(:put :post :patch :query))
               (when (request-has-continue-expectation req)
                 (send-100-continue req)))
 
@@ -2488,7 +2489,7 @@ by keyword symbols and not by strings"
              elseif (keep-alive-specified req)
                then ;; must be no body
                     ""
-             elseif (member (request-method req) '(:put :post :patch))
+             elseif (member (request-method req) '(:put :post :patch :query))
                then ;; read until the end of file to collect an implied body
                     (with-timeout-local
                         ((wserver-read-request-body-timeout *wserver*) 
@@ -2613,7 +2614,7 @@ by keyword symbols and not by strings"
 	     then ;; must be no body
 		  (funcall function nil 0)
 		  
-	   elseif (member (request-method req) '(:put :post :patch))
+	   elseif (member (request-method req) '(:put :post :patch :query))
 	     then ;; read until the end of file to collect implied body
 		  (with-timeout-local
 		      ((wserver-read-request-body-timeout *wserver*) 
@@ -3448,7 +3449,7 @@ in get-multipart-sequence"))
 				   :external-format external-format)))))
 	      
       (if* post
-	 then (if* (and (member (request-method req) '(:post :put :patch))
+	 then (if* (and (member (request-method req) '(:post :put :patch :query))
 			(search ; sometimes other stuff added we can ignore
 			 "application/x-www-form-urlencoded"
 			 (header-slot-value req :content-type))
